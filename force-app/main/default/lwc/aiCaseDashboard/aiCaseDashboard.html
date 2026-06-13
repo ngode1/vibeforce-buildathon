@@ -1,0 +1,132 @@
+<template>
+    <lightning-card title="🤖 AI Case Dashboard">
+        <div class="slds-p-around_medium">
+            <div class="stats-bar">
+                <div class="stat-card blue">
+                    <div class="stat-number">{totalCases}</div>
+                    <div class="stat-label">Total Open Cases</div>
+                </div>
+                <div class="stat-card red">
+                    <div class="stat-number">{highPriorityCases}</div>
+                    <div class="stat-label">High Priority Cases</div>
+                </div>
+                <div class="stat-card green">
+                    <div class="stat-number">{todayCases}</div>
+                    <div class="stat-label">Cases Created Today</div>
+                </div>
+            </div>
+
+            <div class="dashboard-container">
+                <div class="left-panel">
+                    <div class="panel-header">
+                        <h2 class="panel-title">Open Cases</h2>
+                        <lightning-button-icon
+                            icon-name="utility:refresh"
+                            alternative-text="Refresh"
+                            title="Refresh"
+                            onclick={handleRefresh}
+                        ></lightning-button-icon>
+                    </div>
+
+                    <template if:true={isLoading}>
+                        <div class="spinner-container">
+                            <lightning-spinner alternative-text="Loading cases" size="medium"></lightning-spinner>
+                        </div>
+                    </template>
+
+                    <template if:false={isLoading}>
+                        <template if:true={cases.length}>
+                            <template for:each={caseList} for:item="caseItem">
+                                <div
+                                    key={caseItem.Id}
+                                    class={caseItem.cardClass}
+                                    data-case-id={caseItem.Id}
+                                    onclick={handleCaseSelect}
+                                >
+                                    <div class="case-number">{caseItem.CaseNumber}</div>
+                                    <div class="case-subject">{caseItem.Subject}</div>
+                                    <div class="case-contact">{caseItem.contactDisplayName}</div>
+                                    <div class="case-meta">
+                                        <span class={caseItem.priorityBadgeClass}>{caseItem.Priority}</span>
+                                        <span class="badge badge-status">{caseItem.Status}</span>
+                                        <span class="relative-time">{caseItem.relativeTime}</span>
+                                    </div>
+                                </div>
+                            </template>
+                        </template>
+                        <template if:false={cases.length}>
+                            <div class="empty-state">No open cases found.</div>
+                        </template>
+                    </template>
+                </div>
+
+                <div class="right-panel">
+                    <template if:false={hasSelectedCase}>
+                        <div class="placeholder-state">
+                            <lightning-icon icon-name="utility:einstein" size="large"></lightning-icon>
+                            <p>Select a case to generate AI insights</p>
+                        </div>
+                    </template>
+
+                    <template if:true={hasSelectedCase}>
+                        <div class="case-header">
+                            <div class="case-number">{selectedCase.CaseNumber}</div>
+                            <div class="case-subject">{selectedCase.Subject}</div>
+                            <div class="case-meta">
+                                <span class={selectedPriorityBadgeClass}>{selectedCase.Priority}</span>
+                                <span class="badge badge-status">{selectedCase.Status}</span>
+                            </div>
+                        </div>
+
+                        <lightning-button
+                            label="✨ Generate AI Summary"
+                            variant="brand"
+                            onclick={handleGenerateSummary}
+                            disabled={isGenerating}
+                        ></lightning-button>
+
+                        <template if:true={isGenerating}>
+                            <div class="generating-state">
+                                <lightning-spinner alternative-text="Generating" size="small"></lightning-spinner>
+                                <span>Einstein is analyzing your case...</span>
+                            </div>
+                        </template>
+
+                        <template if:true={error}>
+                            <div class="error-message">{error}</div>
+                        </template>
+
+                        <template if:true={hasAIResult}>
+                            <div class="ai-result-card summary">
+                                <div class="ai-card-label">📋 Summary</div>
+                                <p>{aiResult.summary}</p>
+                            </div>
+
+                            <div class={sentimentClass}>{aiResult.sentiment}</div>
+
+                            <div class="ai-result-card priority">
+                                <div class="ai-card-label">⚡ Priority Assessment</div>
+                                <p>{aiResult.priorityAssessment}</p>
+                            </div>
+
+                            <div class="ai-result-card reply">
+                                <div class="ai-card-label">✉️ Suggested Reply</div>
+                                <div class="reply-box">{aiResult.suggestedReply}</div>
+                                <lightning-button
+                                    label="Copy Reply"
+                                    onclick={handleCopyReply}
+                                    class="slds-m-top_small"
+                                ></lightning-button>
+                            </div>
+
+                            <div class="ai-result-card nba">
+                                <div class="ai-card-label nba-label">🎯 Next Best Action</div>
+                                <p>{aiResult.nextBestAction}</p>
+                            </div>
+                        </template>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </lightning-card>
+</template>
